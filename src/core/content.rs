@@ -281,7 +281,13 @@ impl Widget for &Content {
         let mut y = inner.y;
         let sel = self.selected_style.get();
 
-        for (idx, line) in self.text.lines.iter().enumerate().skip(self.scroll as usize) {
+        for (idx, line) in self
+            .text
+            .lines
+            .iter()
+            .enumerate()
+            .skip(self.scroll as usize)
+        {
             if y >= bottom {
                 break;
             }
@@ -388,7 +394,6 @@ fn render_truncated_line(
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -400,8 +405,14 @@ mod tests {
         content.meta = vec![
             LineMeta::with_links_and_spans(
                 vec![
-                    Link { url: "one".into(), tooltip: None },
-                    Link { url: "two".into(), tooltip: None },
+                    Link {
+                        url: "one".into(),
+                        tooltip: None,
+                    },
+                    Link {
+                        url: "two".into(),
+                        tooltip: None,
+                    },
                 ],
                 vec![(0, 1), (1, 2)],
             ),

@@ -1,17 +1,17 @@
-use crate::core::settings::colors::COLOR_NAMES;
 use crate::core::settings::DefaultValue;
+use crate::core::settings::colors::COLOR_NAMES;
+use crate::core::settings::def::{ItemDef, NodeDef, always_active};
 use crate::core::{ParamDef, ParamKind};
-use crate::core::settings::def::{always_active, ItemDef, NodeDef};
 
-pub mod interface;
-pub mod layout;
 pub mod background_colors;
 pub mod foreground_colors;
+pub mod interface;
+pub mod layout;
 
-use self::interface::NODE_INTERFACE;
-use self::layout::NODE_LAYOUT;
 use self::background_colors::NODE_BGCOLORS;
 use self::foreground_colors::NODE_FGCOLORS;
+use self::interface::NODE_INTERFACE;
+use self::layout::NODE_LAYOUT;
 
 pub static P_ACCENT: ParamDef = ParamDef {
     key: "accent",
@@ -34,7 +34,6 @@ static P_SELECTED_TAB_COLOR: ParamDef = ParamDef {
 const APPEARANCE_CHILDREN: &[ItemDef] = &[
     ItemDef::Param(&P_ACCENT),
     ItemDef::Param(&P_SELECTED_TAB_COLOR),
-
     ItemDef::Group(&NODE_LAYOUT),
     ItemDef::Group(&NODE_INTERFACE),
     ItemDef::Group(&NODE_FGCOLORS),

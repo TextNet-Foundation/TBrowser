@@ -1,4 +1,5 @@
 pub mod bookmarks;
+pub mod client_error;
 pub mod config;
 pub mod content;
 pub mod document;
@@ -9,6 +10,7 @@ pub mod parser;
 pub mod renderer;
 pub mod settings;
 pub mod tabs;
+pub mod tnet_status;
 
 #[allow(unused)]
 pub use bookmarks::{Bookmark, Bookmarks};
@@ -20,10 +22,15 @@ pub use config::Config;
 pub use content::Content;
 
 #[allow(unused)]
-pub use document::{Document, FormField, FormItem, FieldKind, MetaValue, NodeData, Span, SpanStyle};
+pub use document::{
+    Document, FieldKind, FormField, FormItem, MetaValue, NodeData, Span, SpanStyle,
+};
 
 #[allow(unused)]
-pub use error_page::build_error_page;
+pub use client_error::{ClientError, ErrorCategory, ErrorId, cerr};
+pub use error_page::{
+    Fallback, FallbackAction, build_error_page, ensure_templates, fallbacks, normalize,
+};
 
 #[allow(unused)]
 pub use history::LocalHistory;
@@ -38,7 +45,7 @@ pub use renderer::{
 };
 
 #[allow(unused)]
-pub use settings::{ItemDef, NodeDef, ParamDef, ParamKind, Settings, Value, CATEGORIES};
+pub use settings::{CATEGORIES, ItemDef, NodeDef, ParamDef, ParamKind, Settings, Value};
 
 #[allow(unused)]
 pub use tabs::{Tab, TabManager};

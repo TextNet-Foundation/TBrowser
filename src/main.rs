@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use image::GenericImageView;
 use indextree::NodeId;
-use tokio::sync::{mpsc, RwLock};
+use tokio::sync::{RwLock, mpsc};
 use url::Url;
 
 use ratatui::{
@@ -21,20 +21,45 @@ mod ui;
 use core::bookmarks::Bookmarks;
 use core::info::build_info_text;
 use core::parser::get_parser;
-use core::renderer::{get_renderer, ImageState, RenderedContent, RenderState};
+use core::renderer::{ImageState, RenderState, RenderedContent, get_renderer};
 use core::settings::Settings;
 use core::{
-    build_error_page, Config, Document, FieldKind, FieldValue, FormField, FormItem,
-    InteractiveFieldKind, LineKind, NodeData, Tab, TabManager,
+    Config, Document, FallbackAction, FieldKind, FieldValue, FormField, FormItem,
+    InteractiveFieldKind, LineKind, NodeData, Tab, TabManager, build_error_page, client_error,
+    fallbacks, normalize,
 };
 use guard::TuiGuard;
 use network::base::{FetchOptions, ProgressCallback};
 use network::factory::{get_post_protocol, get_protocol};
 use ui::{
-    ButtonCallback, ConfirmDialog, EditKind, GlobalTheme, Header, InputDialog, KeybindDialog,
-    KeybindHint, LoadStage, MainFocus, MainSpace, Menu, MenuButton, Scrollbar, SettingsColumn,
-    SettingsView, Sidebar, SidebarMenuButton, SidebarMode, TextareaDialog, UrlBar,
+    ButtonCallback, ChoiceDialog, ConfirmDialog, EditKind, GlobalTheme, Header, InputDialog,
+    KeybindDialog, KeybindHint, LoadStage, MainFocus, MainSpace, Menu, MenuButton, Scrollbar,
+    SettingsColumn, SettingsView, Sidebar, SidebarMenuButton, SidebarMode, TextareaDialog, UrlBar,
 };
+
+struct PendingFallback {
+    tab_index: usize,
+    url: String,
+    error: core::ClientError,
+    fallbacks: Vec<core::Fallback>,
+}
+
+fn switch_scheme(url: &str) -> String {
+    let (scheme, rest) = match url.split_once("://") {
+        Some(parts) => parts,
+        None => return url.to_string(),
+    };
+
+    let swapped = match scheme.to_ascii_lowercase().as_str() {
+        "tmutp" => "tmutps",
+        "tmutps" => "tmutp",
+        "tbip" => "tbips",
+        "tbips" => "tbip",
+        _ => return url.to_string(),
+    };
+
+    format!("{swapped}://{rest}")
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum NavigateMode {
@@ -51,10 +76,22 @@ enum Action {
     ToggleSidebar(SidebarMode),
     OpenSettings,
     CloseSettings,
-    HideHint { token: u64 },
-    LoadUrl { tab_index: usize, url: String, mode: NavigateMode },
-    LoadStage { tab_index: usize, url: String, stage: LoadStage },
-    LoadHide { generation: u64 },
+    HideHint {
+        token: u64,
+    },
+    LoadUrl {
+        tab_index: usize,
+        url: String,
+        mode: NavigateMode,
+    },
+    LoadStage {
+        tab_index: usize,
+        url: String,
+        stage: LoadStage,
+    },
+    LoadHide {
+        generation: u64,
+    },
     Loaded {
         tab_index: usize,
         url: String,
@@ -66,7 +103,7 @@ enum Action {
     LoadFailed {
         tab_index: usize,
         url: String,
-        error: String,
+        error: crate::core::ClientError,
         generation: u64,
     },
     FormError {
@@ -272,7 +309,11 @@ fn format_size(bytes: u64) -> String {
 async fn headless_download(url: &str, options: &FetchOptions) -> Result<(), String> {
     let filename = Url::parse(url)
         .ok()
-        .and_then(|u| u.path_segments().and_then(|s| s.last()).map(|s| s.to_string()))
+        .and_then(|u| {
+            u.path_segments()
+                .and_then(|s| s.last())
+                .map(|s| s.to_string())
+        })
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "download".to_string());
 
@@ -302,7 +343,11 @@ async fn headless_download(url: &str, options: &FetchOptions) -> Result<(), Stri
         }
 
         let width = 32;
-        let filled = if total > 0 { ((read * width as u64) / total) as usize } else { 0 };
+        let filled = if total > 0 {
+            ((read * width as u64) / total) as usize
+        } else {
+            0
+        };
         let filled = filled.min(width);
         let mut bar = String::new();
         for i in 0..width {
@@ -468,26 +513,51 @@ async fn load_url(
         })
         .await;
 
-    let parsed = Url::parse(url)?;
+    let parsed = Url::parse(url).map_err(|error| {
+        client_error::cerr(client_error::url(1), format!("Invalid URL: {error}"))
+    })?;
     let scheme = parsed.scheme();
 
-    let client = get_protocol(scheme)
-        .ok_or_else(|| anyhow::anyhow!("unsupported scheme: {}", scheme))?;
+    let client = get_protocol(scheme).ok_or_else(|| {
+        client_error::cerr(
+            client_error::url(2),
+            format!("Unsupported URI scheme: {scheme}"),
+        )
+    })?;
 
     let response = tokio::time::timeout(
         Duration::from_secs(options.timeout_secs.max(1)),
         client.fetch(url, None, &options),
     )
     .await
-    .map_err(|_| anyhow::anyhow!("request timed out after {}s", options.timeout_secs))??;
+    .map_err(|_| {
+        client_error::cerr(
+            client_error::net(1),
+            format!("Request timed out after {}s", options.timeout_secs),
+        )
+    })??;
 
     if !response.ok() && response.text.trim().is_empty() {
-        anyhow::bail!(
-            "Server returned {} {} ({}) with an empty body",
-            response.status_code,
-            response.status_name,
-            response.transport.as_str()
-        );
+        let id = if response.status_code == 51 {
+            match scheme {
+                "tmutp" | "tmutps" => client_error::proto(1),
+                _ => client_error::proto(4),
+            }
+        } else {
+            client_error::terr(response.status_code)
+        };
+
+        return Err(client_error::cerr_ctx(
+            id,
+            Some(response.transport),
+            Some(response.version),
+            format!(
+                "Server returned {} {} ({}) with an empty body",
+                response.status_code,
+                response.status_name,
+                response.transport.as_str()
+            ),
+        ));
     }
 
     let content_type = response
@@ -670,6 +740,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
+    crate::core::ensure_templates();
+
     let (_guard, mut terminal) = TuiGuard::new();
     let size = terminal.size()?;
     let mut viewport_width: u16 = size.width;
@@ -678,14 +750,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (event_tx, mut event_rx) = mpsc::channel::<Event>(64);
     let (action_tx, mut action_rx) = mpsc::channel::<Action>(64);
 
-    std::thread::spawn(move || loop {
-        match event::read() {
-            Ok(ev) => {
-                if event_tx.blocking_send(ev).is_err() {
-                    break;
+    std::thread::spawn(move || {
+        loop {
+            match event::read() {
+                Ok(ev) => {
+                    if event_tx.blocking_send(ev).is_err() {
+                        break;
+                    }
                 }
+                Err(_) => break,
             }
-            Err(_) => break,
         }
     });
 
@@ -729,6 +803,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut textarea_dialog = TextareaDialog::new();
     let mut keybind_dialog = KeybindDialog::new();
     let mut confirm_dialog = ConfirmDialog::new();
+    let mut choice_dialog = ChoiceDialog::new();
     let mut settings_view = SettingsView::new();
     let mut config = Config::from_settings(&settings_view.settings);
     let mut tabs = TabManager::new();
@@ -740,6 +815,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut pending_delete_tab: Option<usize> = None;
     let mut pending_delete_bookmark: Option<usize> = None;
     let mut pending_form_reset: Option<(usize, NodeId)> = None;
+    let mut pending_fallback: Option<PendingFallback> = None;
     let mut pending_field: Option<(NodeId, usize)> = None;
     let mut inline_edit: Option<InlineEdit> = None;
 
@@ -778,10 +854,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         if main_focus == MainFocus::UrlBar {
             if !url_bar.is_editing() {
-                let current = tabs
-                    .active()
-                    .map(|t| t.url.clone())
-                    .unwrap_or_default();
+                let current = tabs.active().map(|t| t.url.clone()).unwrap_or_default();
                 url_bar.start_edit(&current);
             }
         } else if url_bar.is_editing() {
@@ -791,8 +864,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let global_theme = GlobalTheme::from_settings(&settings_view.settings);
 
         menu.focus = screen == Screen::Main && matches!(main_focus, MainFocus::Menu);
-        settings_menu.focus =
-            screen == Screen::Settings && settings_focus == SettingsFocus::Menu;
+        settings_menu.focus = screen == Screen::Settings && settings_focus == SettingsFocus::Menu;
 
         let info_text: ratatui::text::Text<'static> =
             if sidebar_open && sidebar.mode == SidebarMode::Info {
@@ -816,16 +888,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let main_focus_snapshot = main_focus;
         let inline_active = inline_edit.is_some();
 
-        let cursor_calc: Option<(usize, String, usize, bool, String)> = inline_edit.as_ref().map(|e| {
-            let cursor_chars = e.value[..e.cursor.min(e.value.len())].chars().count();
-            (
-                e.field_index,
-                e.value.clone(),
-                cursor_chars,
-                e.is_password,
-                e.label.clone(),
-            )
-        });
+        let cursor_calc: Option<(usize, String, usize, bool, String)> =
+            inline_edit.as_ref().map(|e| {
+                let cursor_chars = e.value[..e.cursor.min(e.value.len())].chars().count();
+                (
+                    e.field_index,
+                    e.value.clone(),
+                    cursor_chars,
+                    e.is_password,
+                    e.label.clone(),
+                )
+            });
 
         terminal.draw(|frame| {
             let total = frame.area();
@@ -922,11 +995,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
                             if let Some(sb_area) = sb_area {
                                 let total = tab.content.total_visual_lines(content_inner.width);
-                                let sb = Scrollbar::new(
-                                    total,
-                                    content_inner.height,
-                                    tab.content.scroll,
-                                );
+                                let sb =
+                                    Scrollbar::new(total, content_inner.height, tab.content.scroll);
                                 sb.render(sb_area, frame.buffer_mut(), &global_theme);
                             }
 
@@ -1030,6 +1100,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let area = confirm_dialog.compute_area(total);
                 confirm_dialog.render(area, frame.buffer_mut(), &global_theme);
             }
+
+            if choice_dialog.is_open {
+                let area = choice_dialog.compute_area(total);
+                choice_dialog.render(area, frame.buffer_mut(), &global_theme);
+            }
         })?;
 
         tokio::select! {
@@ -1048,6 +1123,91 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             }
                         }
                         keybind_dialog.take_cancelled();
+                        continue;
+                    }
+                    if choice_dialog.is_open {
+                        choice_dialog.handle_key(key);
+
+                        if let Some(index) = choice_dialog.take_submission() {
+                            if let Some(pending) = pending_fallback.take() {
+                                if let Some(&fallback) = pending.fallbacks.get(index) {
+                                    let tab_index = pending.tab_index;
+                                    let mut url = pending.url.clone();
+                                    let mut options = config.fetch_options();
+
+                                    match fallback.action {
+                                        FallbackAction::RetryTcp => {
+                                            options.force_transport =
+                                                Some(network::base::Transport::Tcp);
+                                        }
+                                        FallbackAction::RetryTls => {
+                                            options.force_transport =
+                                                Some(network::base::Transport::Tls);
+                                        }
+                                        FallbackAction::ForceV1 => {
+                                            options.force_v1 = true;
+                                            options.force_transport =
+                                                Some(network::base::Transport::Tcp);
+                                        }
+                                        FallbackAction::SwitchScheme => {
+                                            url = switch_scheme(&url);
+                                        }
+                                        FallbackAction::TrustKey => {
+                                            match pending
+                                                .error
+                                                .ssh_key
+                                                .as_ref()
+                                                .map(network::transport::trust_host_key)
+                                            {
+                                                Some(Ok(())) => {}
+                                                Some(Err(error)) => {
+                                                    let _ = action_tx
+                                                        .send(Action::LoadFailed {
+                                                            tab_index,
+                                                            url,
+                                                            error: core::ClientError::new(
+                                                                client_error::ssh(5),
+                                                                format!(
+                                                                    "Cannot save the server key: {error}"
+                                                                ),
+                                                            ),
+                                                            generation: tabs
+                                                                .get(tab_index)
+                                                                .map(|tab| tab.load_generation)
+                                                                .unwrap_or_default(),
+                                                        })
+                                                        .await;
+                                                    continue;
+                                                }
+                                                None => continue,
+                                            }
+                                        }
+                                    }
+
+                                    if let Some(tab) = tabs.get_mut(tab_index) {
+                                        tab.retry_options = Some(options);
+                                        tab.last_fallback = Some(fallback.action);
+                                    }
+
+                                    let _ = action_tx
+                                        .send(Action::LoadUrl {
+                                            tab_index,
+                                            url,
+                                            mode: NavigateMode::Reload,
+                                        })
+                                        .await;
+                                }
+                            }
+                        }
+
+                        if choice_dialog.take_cancelled() {
+                            if let Some(pending) = pending_fallback.take() {
+                                if let Some(tab) = tabs.get_mut(pending.tab_index) {
+                                    tab.last_fallback = None;
+                                }
+                            }
+                        }
+
                         continue;
                     }
                     if confirm_dialog.is_open {
@@ -2492,6 +2652,133 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     Action::LoadUrl { tab_index, url, mode } => {
                         inline_edit = None;
+                        let retry_options = tabs
+                            .get_mut(tab_index)
+                            .and_then(|tab| tab.retry_options.take());
+
+                        if let Some(action) = url.strip_prefix("tbrowser-action:") {
+                            let action = action.split(['?', '#']).next().unwrap_or("");
+
+                            match action {
+                                "retry" => {
+                                    let current = tabs
+                                        .get(tab_index)
+                                        .map(|tab| tab.url.clone())
+                                        .unwrap_or_default();
+
+                                    if !current.is_empty() {
+                                        let _ = action_tx
+                                            .send(Action::LoadUrl {
+                                                tab_index,
+                                                url: current,
+                                                mode: NavigateMode::Reload,
+                                            })
+                                            .await;
+                                    }
+                                }
+                                "open" => {
+                                    let current = tabs
+                                        .get(tab_index)
+                                        .map(|tab| tab.url.clone())
+                                        .unwrap_or_default();
+                                    url_bar.start_edit(&current);
+                                    main_focus = MainFocus::UrlBar;
+                                }
+                                "back" => {
+                                    let previous = tabs.get_mut(tab_index).and_then(|tab| {
+                                        tab.history.back().map(|url| url.to_string())
+                                    });
+
+                                    if let Some(url) = previous {
+                                        let _ = action_tx
+                                            .send(Action::LoadUrl {
+                                                tab_index,
+                                                url,
+                                                mode: NavigateMode::History,
+                                            })
+                                            .await;
+                                    }
+                                }
+                                "tcp_fallback" | "tls_fallback" | "v1" | "switch_scheme"
+                                | "trust_key" => {
+                                    let (current, last_error) = match tabs.get(tab_index) {
+                                        Some(tab) => {
+                                            (tab.url.clone(), tab.last_error.clone())
+                                        }
+                                        None => continue,
+                                    };
+
+                                    if current.is_empty() {
+                                        continue;
+                                    }
+
+                                    let mut target = current;
+                                    let mut options = config.fetch_options();
+
+                                    match action {
+                                        "tcp_fallback" => {
+                                            options.force_transport =
+                                                Some(network::base::Transport::Tcp);
+                                        }
+                                        "tls_fallback" => {
+                                            options.force_transport =
+                                                Some(network::base::Transport::Tls);
+                                        }
+                                        "v1" => {
+                                            options.force_v1 = true;
+                                            options.force_transport =
+                                                Some(network::base::Transport::Tcp);
+                                        }
+                                        "switch_scheme" => {
+                                            target = switch_scheme(&target);
+                                        }
+                                        "trust_key" => {
+                                            let Some(key) =
+                                                last_error.and_then(|error| error.ssh_key)
+                                            else {
+                                                continue;
+                                            };
+
+                                            if let Err(error) =
+                                                network::transport::trust_host_key(&key)
+                                            {
+                                                let _ = action_tx
+                                                    .send(Action::ShowHint {
+                                                        text: format!(
+                                                            "Cannot save key: {error}"
+                                                        ),
+                                                    })
+                                                    .await;
+                                                continue;
+                                            }
+                                        }
+                                        _ => {}
+                                    }
+
+                                    if let Some(tab) = tabs.get_mut(tab_index) {
+                                        tab.retry_options = Some(options);
+                                        tab.last_fallback = Some(match action {
+                                            "tcp_fallback" => FallbackAction::RetryTcp,
+                                            "tls_fallback" => FallbackAction::RetryTls,
+                                            "v1" => FallbackAction::ForceV1,
+                                            "switch_scheme" => FallbackAction::SwitchScheme,
+                                            _ => FallbackAction::TrustKey,
+                                        });
+                                    }
+
+                                    let _ = action_tx
+                                        .send(Action::LoadUrl {
+                                            tab_index,
+                                            url: target,
+                                            mode: NavigateMode::Reload,
+                                        })
+                                        .await;
+                                }
+                                _ => {}
+                            }
+
+                            continue;
+                        }
 
                         if url.starts_with("tbip://") || url.starts_with("tbips://") {
                             let filename = Url::parse(&url)
@@ -2571,7 +2858,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let tx = action_tx.clone();
                         let settings_c = settings_view.settings.clone();
                         let width = viewport_width;
-                        let options = config.fetch_options();
+                        let options = retry_options.unwrap_or_else(|| config.fetch_options());
                         tokio::spawn(async move {
                             match load_url(
                                 &url,
@@ -2597,11 +2884,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                                         .await;
                                 }
                                 Err(e) => {
+                                    let error =
+                                        crate::core::client_error::from_anyhow(&e, &url);
                                     let _ = tx
                                         .send(Action::LoadFailed {
                                             tab_index,
                                             url,
-                                            error: format!("{e:#}"),
+                                            error,
                                             generation,
                                         })
                                         .await;
@@ -2645,6 +2934,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             tab.content.set_rendered(rendered);
                             tab.rendered_width = loaded_width;
                             tab.pending_images = images.len();
+                            tab.last_error = None;
+                            tab.last_fallback = None;
                         }
 
                         if images.is_empty() {
@@ -2700,7 +2991,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 url_bar.force_idle();
                             }
                             tab.url = url.clone();
-                            let doc = build_error_page(&url, &error);
+                            let error = normalize(error, &settings_view.settings);
+                            let mut offers = fallbacks(&error, &settings_view.settings);
+
+                            if let Some(previous) = tab.last_fallback {
+                                offers.retain(|fallback| match previous {
+                                    FallbackAction::RetryTcp
+                                    | FallbackAction::RetryTls
+                                    | FallbackAction::ForceV1 => fallback.action != previous,
+                                    _ => true,
+                                });
+                            }
+                            let doc =
+                                build_error_page(&url, &error, &settings_view.settings).await;
                             let renderer = get_renderer(&doc.content_type, &settings_view.settings);
                             let empty = RenderState::default();
                             let rendered = renderer
@@ -2712,6 +3015,54 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             tab.content.set_rendered(rendered);
                             tab.rendered_width = viewport_width;
                             tab.pending_images = 0;
+                            tab.last_error = Some(error.clone());
+
+                            if !offers.is_empty() {
+                                let mut message = vec![
+                                    format!("{} — {}", error.id.code(), error.id.title()),
+                                    String::new(),
+                                ];
+
+                                for line in error.message.lines().take(6) {
+                                    message.push(line.to_string());
+                                }
+
+                                if let Some(key) = &error.ssh_key {
+                                    message.push(String::new());
+                                    message.push(format!(
+                                        "Key: {} {}",
+                                        key.algorithm, key.fingerprint
+                                    ));
+                                    message.push(format!(
+                                        "Host: {}:{}",
+                                        key.host, key.port
+                                    ));
+                                }
+
+                                let options: Vec<String> = offers
+                                    .iter()
+                                    .map(|fallback| fallback.label.to_string())
+                                    .collect();
+
+                                choice_dialog.open(
+                                    format!("{} — recovery", error.id.code()),
+                                    message,
+                                    options,
+                                );
+
+                                pending_fallback = Some(PendingFallback {
+                                    tab_index,
+                                    url,
+                                    error,
+                                    fallbacks: offers,
+                                });
+                            } else {
+                                pending_fallback = None;
+
+                                if choice_dialog.is_open {
+                                    choice_dialog.close();
+                                }
+                            }
                         }
                     }
                     Action::FormError { tab_index, form_id, message, generation } => {
@@ -2827,7 +3178,28 @@ async fn handle_settings_key(
 }
 #[cfg(test)]
 mod tests {
-    use super::resolve_image_url;
+    use super::{resolve_image_url, switch_scheme};
+
+    #[test]
+    fn switch_scheme_swaps_transport_and_keeps_the_rest() {
+        assert_eq!(
+            switch_scheme("tmutp://example.tnet:9000/a/b.tmkup?x=1"),
+            "tmutps://example.tnet:9000/a/b.tmkup?x=1"
+        );
+        assert_eq!(
+            switch_scheme("tbips://example.tnet/a"),
+            "tbip://example.tnet/a"
+        );
+    }
+
+    #[test]
+    fn switch_scheme_ignores_unrelated_schemes() {
+        assert_eq!(
+            switch_scheme("https://example.tnet"),
+            "https://example.tnet"
+        );
+        assert_eq!(switch_scheme("not a url"), "not a url");
+    }
 
     #[test]
     fn image_relative_keeps_default_port() {

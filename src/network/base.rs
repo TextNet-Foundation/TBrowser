@@ -76,9 +76,11 @@ pub struct FetchOptions {
     pub max_redirects: u32,
     pub timeout_secs: u64,
     pub allow_v1: bool,
-    #[allow(dead_code)]
+    pub force_v1: bool,
     pub allow_unencrypted_tcp: bool,
+    pub ssh_to_tls: bool,
     pub try_encryption_against_utnp: bool,
+    pub force_transport: Option<Transport>,
     pub ssh_key_store: Option<std::path::PathBuf>,
 }
 
@@ -89,8 +91,11 @@ impl Default for FetchOptions {
             max_redirects: 10,
             timeout_secs: 30,
             allow_v1: false,
+            force_v1: false,
             allow_unencrypted_tcp: false,
+            ssh_to_tls: false,
             try_encryption_against_utnp: false,
+            force_transport: None,
             ssh_key_store: None,
         }
     }

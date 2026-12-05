@@ -1,5 +1,7 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 use async_trait::async_trait;
+
+use crate::core::client_error as ce;
 use url::Url;
 
 use crate::network::base::{
@@ -10,6 +12,38 @@ use crate::network::protocol;
 use crate::network::transport;
 
 pub struct TbipClient;
+
+fn redirect_target(
+    current: &str,
+    wire: &protocol::WireResponse,
+    options: &FetchOptions,
+    remaining: &mut u32,
+) -> Result<Option<String>> {
+    if wire.code != 21 || !options.follow_redirects {
+        return Ok(None);
+    }
+
+    let Some(location) = wire.headers.get("location") else {
+        return Ok(None);
+    };
+
+    if *remaining == 0 {
+        return Err(ce::cerr(ce::proto(7), "Too many redirects"));
+    }
+
+    let base =
+        Url::parse(current).map_err(|_| ce::cerr(ce::proto(6), "Invalid redirect base URL"))?;
+
+    let joined = base.join(location).map_err(|_| {
+        ce::cerr(
+            ce::proto(6),
+            format!("Invalid redirect location: {location}"),
+        )
+    })?;
+
+    *remaining -= 1;
+    Ok(Some(joined.to_string()))
+}
 
 #[async_trait]
 impl TextProtocol for TbipClient {
@@ -23,25 +57,22 @@ impl TextProtocol for TbipClient {
         let mut remaining = options.max_redirects;
 
         loop {
-            let target = Target::parse(&current)?;
+            let mut target = Target::parse(&current)?;
+
+            if let Some(transport) = options.force_transport {
+                target.transport = transport;
+            }
             let endpoint = resolve_endpoint(&target, options).await?;
 
             let raw = send(&endpoint, &target, progress, options).await?;
-            let wire = protocol::parse_response(&raw)?;
+            let wire = protocol::parse_response(&raw, ce::proto(5))?;
 
-            if wire.code == 21 && options.follow_redirects && remaining > 0 {
-                if let Some(location) = wire.headers.get("location").cloned() {
-                    let base = Url::parse(&current).context("invalid redirect base URL")?;
-                    current = base
-                        .join(&location)
-                        .with_context(|| format!("invalid redirect location: {location}"))?
-                        .to_string();
-                    remaining -= 1;
-                    continue;
-                }
+            if let Some(next) = redirect_target(&current, &wire, options, &mut remaining)? {
+                current = next;
+                continue;
             }
 
-            let decoded = protocol::decode_body(&wire.headers, &wire.body)?;
+            let decoded = protocol::decode_body(&wire.headers, &wire.body, ce::proto(5))?;
 
             let mut headers = wire.headers;
 
@@ -50,8 +81,7 @@ impl TextProtocol for TbipClient {
                 .or_insert_with(|| "application/octet-stream".to_string());
 
             let content_encoding = headers.get("content-encoding").cloned();
-            let source_content_length =
-                protocol::header_u64(&headers, "source-content-length");
+            let source_content_length = protocol::header_u64(&headers, "source-content-length");
             let file_sha256 = headers.get("file-sha256").cloned();
 
             return Ok(Response {
@@ -98,6 +128,7 @@ async fn send(
         progress,
     )
     .await
+    .map_err(|error| ce::attach_context(error, endpoint.transport, Some(endpoint.version)))
 }
 
 async fn resolve_endpoint(target: &Target, options: &FetchOptions) -> Result<Endpoint> {
@@ -110,5 +141,5 @@ async fn resolve_endpoint(target: &Target, options: &FetchOptions) -> Result<End
         });
     }
 
-    negotiate::negotiate(target, options, options.ssh_key_store.clone()).await
+    negotiate::negotiate(target, options).await
 }

@@ -127,12 +127,10 @@ impl Settings {
         Some(Self::config_dir()?.join("settings.toml"))
     }
 
-    #[allow(dead_code)]
     pub fn client_error_templates_dir() -> Option<PathBuf> {
         Some(Self::config_dir()?.join("cetemplates"))
     }
 
-    #[allow(dead_code)]
     pub fn standard_client_error_template_path() -> Option<PathBuf> {
         Some(Self::config_dir()?.join("standard_ce.tmkup"))
     }

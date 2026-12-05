@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use url::Url;
 
 use super::base::{FetchOptions, FrameKind};
@@ -62,7 +62,7 @@ pub async fn fetch_url(url: &str, options: &FetchOptions) -> Result<String> {
                 transport: super::base::Transport::Tls,
             };
 
-            let endpoint = super::negotiate::negotiate(&target, options, None).await?;
+            let endpoint = super::negotiate::negotiate(&target, options).await?;
 
             Ok(format!(
                 "UTNP START PROTOCOL {} {} {} {}",

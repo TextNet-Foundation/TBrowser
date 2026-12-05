@@ -8,6 +8,9 @@ pub use open::*;
 mod confirm;
 pub use confirm::*;
 
+mod choice;
+pub use choice::*;
+
 mod keybind;
 pub use keybind::*;
 

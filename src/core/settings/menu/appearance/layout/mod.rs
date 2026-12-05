@@ -1,6 +1,7 @@
-use crate::core::settings::{DefaultValue, def::{
-    ItemDef, NodeDef, ParamDef, ParamKind, always_active,
-}};
+use crate::core::settings::{
+    DefaultValue,
+    def::{ItemDef, NodeDef, ParamDef, ParamKind, always_active},
+};
 
 static P_BORDER_STYLE: ParamDef = ParamDef {
     key: "border_style",
@@ -8,7 +9,7 @@ static P_BORDER_STYLE: ParamDef = ParamDef {
     description: "The interface frame style.",
     kind: ParamKind::Enum(&["Single", "Double", "Rounded", "Thick"]),
     active: always_active,
-    default: DefaultValue::EnumIndex(0)
+    default: DefaultValue::EnumIndex(0),
 };
 
 static P_BTN_FORMAT: ParamDef = ParamDef {
@@ -17,7 +18,7 @@ static P_BTN_FORMAT: ParamDef = ParamDef {
     description: "The string used for the button format.\nMust contain {} — expands into the button name.",
     kind: ParamKind::String,
     active: always_active,
-    default: DefaultValue::Str("[ {} ]")
+    default: DefaultValue::Str("[ {} ]"),
 };
 
 static P_TITLE_FORMAT: ParamDef = ParamDef {
@@ -26,7 +27,7 @@ static P_TITLE_FORMAT: ParamDef = ParamDef {
     description: "The string used for the title format.\nMust contain {} — expands into the title.",
     kind: ParamKind::String,
     active: always_active,
-    default: DefaultValue::Str(" {} ")
+    default: DefaultValue::Str(" {} "),
 };
 
 static P_KEYBIND_HINT_FORMAT: ParamDef = ParamDef {
@@ -62,7 +63,7 @@ const LAYOUT_CHILDREN: &[ItemDef] = &[
     ItemDef::Param(&P_TITLE_FORMAT),
     ItemDef::Param(&P_KEYBIND_HINT_FORMAT),
     ItemDef::Param(&P_KEYBIND_HINT_DURATION),
-    ItemDef::Param(&P_URL_BAR_HOLD)
+    ItemDef::Param(&P_URL_BAR_HOLD),
 ];
 
 pub static NODE_LAYOUT: NodeDef = NodeDef {

@@ -1,7 +1,7 @@
 mod v1;
 mod v2;
 
-use crate::core::settings::{Settings, CONFIG_VERSION};
+use crate::core::settings::{CONFIG_VERSION, Settings};
 
 pub type Migrator = fn(from: u32, settings: &mut Settings) -> bool;
 

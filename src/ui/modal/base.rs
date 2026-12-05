@@ -1,8 +1,4 @@
-use ratatui::{
-    buffer::Buffer,
-    layout::Rect,
-    style::Style,
-};
+use ratatui::{buffer::Buffer, layout::Rect, style::Style};
 
 use crate::ui::style::{BorderStyle, TitleStyle};
 
@@ -70,10 +66,18 @@ pub fn render_border(
         buf[(area.x, y)].set_char(set.vertical).set_style(style);
         buf[(right, y)].set_char(set.vertical).set_style(style);
     }
-    buf[(area.x, area.y)].set_char(set.top_left).set_style(style);
-    buf[(right, area.y)].set_char(set.top_right).set_style(style);
-    buf[(area.x, bottom)].set_char(set.bottom_left).set_style(style);
-    buf[(right, bottom)].set_char(set.bottom_right).set_style(style);
+    buf[(area.x, area.y)]
+        .set_char(set.top_left)
+        .set_style(style);
+    buf[(right, area.y)]
+        .set_char(set.top_right)
+        .set_style(style);
+    buf[(area.x, bottom)]
+        .set_char(set.bottom_left)
+        .set_style(style);
+    buf[(right, bottom)]
+        .set_char(set.bottom_right)
+        .set_style(style);
 
     if let Some((title_text, title_style)) = title {
         if title_text.is_empty() {

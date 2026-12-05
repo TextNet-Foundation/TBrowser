@@ -151,17 +151,46 @@ pub enum NodeData {
     Root,
 
     Paragraph(Vec<Span>),
-    Heading { level: u8, spans: Vec<Span> },
-    ListItem { indent: u8, marker: ListMarker, spans: Vec<Span> },
-    Definition { term: Vec<Span> },
-    HorizontalRule { thick: bool },
-    CodeBlock { language: Option<String>, text: String },
-    Image { alt: String, src: String, width: Option<u16>, height: Option<u16> },
+    Heading {
+        level: u8,
+        spans: Vec<Span>,
+    },
+    ListItem {
+        indent: u8,
+        marker: ListMarker,
+        spans: Vec<Span>,
+    },
+    Definition {
+        term: Vec<Span>,
+    },
+    HorizontalRule {
+        thick: bool,
+    },
+    CodeBlock {
+        language: Option<String>,
+        text: String,
+    },
+    Image {
+        alt: String,
+        src: String,
+        width: Option<u16>,
+        height: Option<u16>,
+    },
 
-    BlockQuote { cite: Option<String>, date: Option<String> },
-    InfoBlock { kind: InfoKind },
-    ColorBlock { color: Color, border: ColorBorder },
-    Spoiler { title: Option<Vec<Span>> },
+    BlockQuote {
+        cite: Option<String>,
+        date: Option<String>,
+    },
+    InfoBlock {
+        kind: InfoKind,
+    },
+    ColorBlock {
+        color: Color,
+        border: ColorBorder,
+    },
+    Spoiler {
+        title: Option<Vec<Span>>,
+    },
 
     Table {
         headers: Vec<Vec<Span>>,
@@ -258,7 +287,12 @@ impl Document {
 
     pub fn find_form(&self, form_id: NodeId) -> Option<(&str, &str, &[FormItem])> {
         let node = self.arena.get(form_id)?;
-        if let NodeData::Form { action, method, items } = node.get() {
+        if let NodeData::Form {
+            action,
+            method,
+            items,
+        } = node.get()
+        {
             Some((action.as_str(), method.as_str(), items.as_slice()))
         } else {
             None

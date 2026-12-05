@@ -5,8 +5,8 @@ use ratatui::{
     style::Style,
 };
 
-use crate::ui::modal::base::{compute_area, fill_background, render_border};
 use crate::ui::GlobalTheme;
+use crate::ui::modal::base::{compute_area, fill_background, render_border};
 
 pub struct KeybindDialog {
     pub is_open: bool,
@@ -133,9 +133,7 @@ impl KeybindDialog {
 
         // Каретка в конце строки current — мигающий индикатор ожидания
         let caret_x = inner_x + current_line.chars().count() as u16 + 1;
-        let caret_style = Style::default()
-            .fg(theme.accent)
-            .bg(theme.modal_bg);
+        let caret_style = Style::default().fg(theme.accent).bg(theme.modal_bg);
         buf.set_string(caret_x, inner_y, "_", caret_style);
     }
 }

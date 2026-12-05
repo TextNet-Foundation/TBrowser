@@ -1,6 +1,8 @@
-use crate::core::settings::{DefaultValue, def::{
-    ItemDef, NodeDef, ParamDef, ParamKind, always_active,
-}, general::keybind::NODE_KEYBIND};
+use crate::core::settings::{
+    DefaultValue,
+    def::{ItemDef, NodeDef, ParamDef, ParamKind, always_active},
+    general::keybind::NODE_KEYBIND,
+};
 
 static P_HOMEPAGE: ParamDef = ParamDef {
     key: "homepage",
@@ -8,7 +10,7 @@ static P_HOMEPAGE: ParamDef = ParamDef {
     description: "The URL loaded at the start of the application.",
     kind: ParamKind::String,
     active: always_active,
-    default: DefaultValue::Str("tmutp://localhost/")
+    default: DefaultValue::Str("tmutp://localhost/"),
 };
 
 static P_MAX_TABS: ParamDef = ParamDef {
@@ -17,7 +19,7 @@ static P_MAX_TABS: ParamDef = ParamDef {
     description: "The maximum number of simultaneously open tabs.",
     kind: ParamKind::Int,
     active: always_active,
-    default: DefaultValue::Int(20)
+    default: DefaultValue::Int(20),
 };
 
 static P_AUTOLOAD_IMAGES: ParamDef = ParamDef {
@@ -26,14 +28,13 @@ static P_AUTOLOAD_IMAGES: ParamDef = ParamDef {
     description: "Automatically load images when the page is opened",
     kind: ParamKind::Bool,
     active: always_active,
-    default: DefaultValue::Bool(true)
+    default: DefaultValue::Bool(true),
 };
 
 mod keybind;
 
 const GENERAL_CHILDREN: &[ItemDef] = &[
     ItemDef::Group(&NODE_KEYBIND),
-
     ItemDef::Param(&P_HOMEPAGE),
     ItemDef::Param(&P_MAX_TABS),
     ItemDef::Param(&P_AUTOLOAD_IMAGES),

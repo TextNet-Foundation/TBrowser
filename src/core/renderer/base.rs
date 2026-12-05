@@ -2,8 +2,8 @@ use anyhow::Result;
 use async_trait::async_trait;
 
 use crate::core::document::Document;
-use crate::core::renderer::meta::RenderedContent;
 use crate::core::renderer::meta::RenderState;
+use crate::core::renderer::meta::RenderedContent;
 
 #[async_trait]
 pub trait Renderer: Send + Sync {

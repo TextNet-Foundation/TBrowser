@@ -5,8 +5,10 @@ use tokio::sync::RwLock;
 
 use crate::core::content::Content;
 use crate::core::document::Document;
+use crate::core::error_page::FallbackAction;
 use crate::core::history::LocalHistory;
 use crate::core::renderer::RenderState;
+use crate::network::base::FetchOptions;
 
 #[allow(unused)]
 pub struct Tab {
@@ -20,6 +22,9 @@ pub struct Tab {
     pub history: LocalHistory,
     pub interactive_state: RenderState,
     pub pending_images: usize,
+    pub retry_options: Option<FetchOptions>,
+    pub last_error: Option<crate::core::ClientError>,
+    pub last_fallback: Option<FallbackAction>,
 }
 
 impl Tab {
@@ -35,6 +40,9 @@ impl Tab {
             history: LocalHistory::new(),
             interactive_state: RenderState::default(),
             pending_images: 0,
+            retry_options: None,
+            last_error: None,
+            last_fallback: None,
         }
     }
 }

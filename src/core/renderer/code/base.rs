@@ -1,7 +1,4 @@
-use ratatui::{
-    style::Color,
-    text::Text,
-};
+use ratatui::{style::Color, text::Text};
 
 pub struct CodeRenderResult {
     pub text: Text<'static>,

@@ -7,8 +7,8 @@ use ratatui::{
     style::Style,
 };
 
-use crate::ui::modal::base::{compute_area, fill_background, render_border};
 use crate::ui::GlobalTheme;
+use crate::ui::modal::base::{compute_area, fill_background, render_border};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DialogFocus {
@@ -287,18 +287,14 @@ impl InputDialog {
                 .fg(theme.button.selected_fg)
                 .bg(theme.button.selected_bg)
         } else {
-            Style::default()
-                .fg(theme.button.fg)
-                .bg(theme.button.bg)
+            Style::default().fg(theme.button.fg).bg(theme.button.bg)
         };
         let cancel_style = if self.focus == DialogFocus::Cancel {
             Style::default()
                 .fg(theme.button.selected_fg)
                 .bg(theme.button.selected_bg)
         } else {
-            Style::default()
-                .fg(theme.button.fg)
-                .bg(theme.button.bg)
+            Style::default().fg(theme.button.fg).bg(theme.button.bg)
         };
 
         buf.set_string(btn_x, btn_y, &ok_label, ok_style);

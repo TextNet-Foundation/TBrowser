@@ -7,9 +7,9 @@ use ratatui::{
 
 use crate::core::bookmarks::Bookmarks;
 use crate::core::tabs::TabManager;
+use crate::ui::GlobalTheme;
 use crate::ui::main::Header;
 use crate::ui::{inner_area, render_border};
-use crate::ui::GlobalTheme;
 
 const PADDING_H: u16 = 1;
 
@@ -134,16 +134,15 @@ impl Sidebar {
             return;
         }
 
-        let [header_area, _gap1, body_area, _gap2, menu_area, _gap3] =
-            Layout::vertical([
-                Constraint::Length(1),
-                Constraint::Length(1),
-                Constraint::Fill(1),
-                Constraint::Length(1),
-                Constraint::Length(1),
-                Constraint::Length(1),
-            ])
-            .areas(area);
+        let [header_area, _gap1, body_area, _gap2, menu_area, _gap3] = Layout::vertical([
+            Constraint::Length(1),
+            Constraint::Length(1),
+            Constraint::Fill(1),
+            Constraint::Length(1),
+            Constraint::Length(1),
+            Constraint::Length(1),
+        ])
+        .areas(area);
 
         let title = match self.mode {
             SidebarMode::Tabs => "Tabs",
@@ -171,9 +170,7 @@ impl Sidebar {
         }
 
         match self.mode {
-            SidebarMode::Tabs => {
-                self.render_tabs(content_area, buf, tabs, body_focused, theme)
-            }
+            SidebarMode::Tabs => self.render_tabs(content_area, buf, tabs, body_focused, theme),
             SidebarMode::Bookmarks => {
                 self.render_bookmarks(content_area, buf, bookmarks, body_focused, theme)
             }
@@ -185,13 +182,7 @@ impl Sidebar {
         self.render_menu(menu_area, buf, menu_focused, theme);
     }
 
-    fn render_menu(
-        &self,
-        area: Rect,
-        buf: &mut Buffer,
-        focused: bool,
-        theme: &GlobalTheme,
-    ) {
+    fn render_menu(&self, area: Rect, buf: &mut Buffer, focused: bool, theme: &GlobalTheme) {
         if area.width == 0 || area.height == 0 {
             return;
         }
@@ -337,7 +328,13 @@ impl Sidebar {
         let start = scroll;
         let end = (start + viewport).min(total);
 
-        for (i, bm) in bookmarks.items.iter().enumerate().skip(start).take(end - start) {
+        for (i, bm) in bookmarks
+            .items
+            .iter()
+            .enumerate()
+            .skip(start)
+            .take(end - start)
+        {
             let row = area.y + (i - start) as u16;
             let is_cursor = focused && i == self.cursor;
 
@@ -396,7 +393,13 @@ impl Sidebar {
             .fg(theme.selection.fg)
             .bg(theme.selection.bg);
 
-        for (i, line) in info_text.lines.iter().enumerate().skip(start).take(end - start) {
+        for (i, line) in info_text
+            .lines
+            .iter()
+            .enumerate()
+            .skip(start)
+            .take(end - start)
+        {
             let row = area.y + (i - start) as u16;
             let is_cursor = focused && i == self.cursor;
 

@@ -9,7 +9,7 @@ use syntect::parsing::{
 };
 
 use crate::core::renderer::code::base::{CodeRenderResult, CodeRenderer};
-use crate::core::renderer::code::theme::{canonical_lang, CodeTheme};
+use crate::core::renderer::code::theme::{CodeTheme, canonical_lang};
 
 const RHAI_SYNTAX: &str = include_str!("syntaxes/rhai.sublime-syntax");
 const TMKUP_SYNTAX: &str = include_str!("syntaxes/tmkup.sublime-syntax");

@@ -7,8 +7,8 @@ use ratatui::{
     style::Style,
 };
 
-use crate::ui::modal::base::{fill_background, render_border};
 use crate::ui::GlobalTheme;
+use crate::ui::modal::base::{fill_background, render_border};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextareaFocus {

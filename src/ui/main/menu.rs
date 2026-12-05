@@ -54,7 +54,10 @@ impl Menu {
     }
 
     pub fn activate(&self) {
-        let cb = self.buttons.get(self.selected).map(|(_, cb)| Arc::clone(cb));
+        let cb = self
+            .buttons
+            .get(self.selected)
+            .map(|(_, cb)| Arc::clone(cb));
         if let Some(cb) = cb {
             tokio::spawn(cb());
         }
@@ -120,9 +123,7 @@ impl Menu {
                     .fg(theme.button.selected_fg)
                     .bg(theme.button.selected_bg)
             } else {
-                Style::default()
-                    .fg(theme.button.fg)
-                    .bg(theme.button.bg)
+                Style::default().fg(theme.button.fg).bg(theme.button.bg)
             };
 
             let max_w = area.right().saturating_sub(x) as usize;

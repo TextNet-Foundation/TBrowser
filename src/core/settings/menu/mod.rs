@@ -2,9 +2,8 @@ use crate::Settings;
 use crate::core::NodeDef;
 use crate::core::Value;
 
-
-pub mod client_errors;
 pub mod appearance;
+pub mod client_errors;
 pub mod general;
 pub mod network;
 pub mod render_themes;

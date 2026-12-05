@@ -1,8 +1,8 @@
 use ratatui::style::Color;
 
 use crate::core::renderer::theme::RendererTheme;
-use crate::core::settings::colors::{color_from_index, COLOR_NAMES};
-use crate::core::settings::{always_active, DefaultValue, ParamDef, ParamKind};
+use crate::core::settings::colors::{COLOR_NAMES, color_from_index};
+use crate::core::settings::{DefaultValue, ParamDef, ParamKind, always_active};
 use crate::core::settings::{ItemDef, NodeDef, Settings, Value};
 
 pub const BORDER_KINDS: &[&str] = &["Left", "Single", "Double", "Rounded", "Thick"];
@@ -231,16 +231,76 @@ macro_rules! theme_border_param {
     };
 }
 
-theme_color_param!(P_HEADING_FG, "heading_fg", "Heading color", "Foreground color of headings.", 6);
-theme_color_param!(P_LINK_FG, "link_fg", "Link color", "Foreground color of links.", 4);
-theme_color_param!(P_CODE_FG, "code_fg", "Code color", "Foreground color of inline code.", 3);
-theme_color_param!(P_BORDER_FG, "border_fg", "Border color", "Color of block borders (form, code).", 15);
-theme_color_param!(P_INFO_FG, "info_fg", "Info color", "Color of info blocks.", 4);
-theme_color_param!(P_WARNING_FG, "warning_fg", "Warning color", "Color of warning blocks.", 3);
-theme_color_param!(P_SUCCESS_FG, "success_fg", "Success color", "Color of success blocks.", 2);
-theme_color_param!(P_ERROR_FG, "error_fg", "Error color", "Color of error blocks.", 1);
-theme_color_param!(P_SPOILER_FG, "spoiler_fg", "Spoiler color", "Foreground color of spoilers.", 15);
-theme_color_param!(P_QUOTE_FG, "quote_fg", "Quote color", "Foreground color of quotes.", 15);
+theme_color_param!(
+    P_HEADING_FG,
+    "heading_fg",
+    "Heading color",
+    "Foreground color of headings.",
+    6
+);
+theme_color_param!(
+    P_LINK_FG,
+    "link_fg",
+    "Link color",
+    "Foreground color of links.",
+    4
+);
+theme_color_param!(
+    P_CODE_FG,
+    "code_fg",
+    "Code color",
+    "Foreground color of inline code.",
+    3
+);
+theme_color_param!(
+    P_BORDER_FG,
+    "border_fg",
+    "Border color",
+    "Color of block borders (form, code).",
+    15
+);
+theme_color_param!(
+    P_INFO_FG,
+    "info_fg",
+    "Info color",
+    "Color of info blocks.",
+    4
+);
+theme_color_param!(
+    P_WARNING_FG,
+    "warning_fg",
+    "Warning color",
+    "Color of warning blocks.",
+    3
+);
+theme_color_param!(
+    P_SUCCESS_FG,
+    "success_fg",
+    "Success color",
+    "Color of success blocks.",
+    2
+);
+theme_color_param!(
+    P_ERROR_FG,
+    "error_fg",
+    "Error color",
+    "Color of error blocks.",
+    1
+);
+theme_color_param!(
+    P_SPOILER_FG,
+    "spoiler_fg",
+    "Spoiler color",
+    "Foreground color of spoilers.",
+    15
+);
+theme_color_param!(
+    P_QUOTE_FG,
+    "quote_fg",
+    "Quote color",
+    "Foreground color of quotes.",
+    15
+);
 
 static P_LABEL_FORMAT: ParamDef = ParamDef {
     key: "label_format",
@@ -260,13 +320,55 @@ static P_SPOILER_LINE_FORMAT: ParamDef = ParamDef {
     default: DefaultValue::Str("[{marker}] {title}"),
 };
 
-theme_border_param!(P_INFO_BORDER, "info_border", "Info border", "Border style for info blocks.", 3);
-theme_border_param!(P_SPOILER_BORDER, "spoiler_border", "Spoiler border", "Border style for spoilers.", 3);
-theme_border_param!(P_QUOTE_BORDER, "quote_border", "Quote border", "Border style for quotes.", 0);
-theme_border_param!(P_FORM_BORDER, "form_border", "Form border", "Border style for forms.", 3);
-theme_border_param!(P_CODE_BORDER, "code_border", "Code border", "Border style for code blocks.", 3);
-theme_border_param!(P_TABLE_OUTER_BORDER, "table_outer_border", "Table outer border", "Border style for the outer frame of tables.", 2);
-theme_border_param!(P_TABLE_INNER_BORDER, "table_inner_border", "Table inner border", "Border style for table row separators.", 2);
+theme_border_param!(
+    P_INFO_BORDER,
+    "info_border",
+    "Info border",
+    "Border style for info blocks.",
+    3
+);
+theme_border_param!(
+    P_SPOILER_BORDER,
+    "spoiler_border",
+    "Spoiler border",
+    "Border style for spoilers.",
+    3
+);
+theme_border_param!(
+    P_QUOTE_BORDER,
+    "quote_border",
+    "Quote border",
+    "Border style for quotes.",
+    0
+);
+theme_border_param!(
+    P_FORM_BORDER,
+    "form_border",
+    "Form border",
+    "Border style for forms.",
+    3
+);
+theme_border_param!(
+    P_CODE_BORDER,
+    "code_border",
+    "Code border",
+    "Border style for code blocks.",
+    3
+);
+theme_border_param!(
+    P_TABLE_OUTER_BORDER,
+    "table_outer_border",
+    "Table outer border",
+    "Border style for the outer frame of tables.",
+    2
+);
+theme_border_param!(
+    P_TABLE_INNER_BORDER,
+    "table_inner_border",
+    "Table inner border",
+    "Border style for table row separators.",
+    2
+);
 
 const TMKUP_THEME_CHILDREN: &[ItemDef] = &[
     ItemDef::Param(&P_HEADING_FG),

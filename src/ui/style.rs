@@ -1,6 +1,6 @@
 use ratatui::style::Color;
 
-use crate::core::settings::{color_from_index, Settings, Value};
+use crate::core::settings::{Settings, Value, color_from_index};
 
 #[derive(Debug, Clone, Copy)]
 pub struct BorderSet {

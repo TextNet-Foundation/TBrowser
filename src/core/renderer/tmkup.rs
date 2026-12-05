@@ -377,12 +377,8 @@ fn render_node(doc: &Document, id: NodeId, node: &NodeData, out: &mut Out, ctx: 
             let marker = if expanded { "▼" } else { "▶" };
             let default_title = [Span::raw("Спойлер")];
             let title_spans = title.as_deref().unwrap_or(&default_title);
-            let header = spoiler_header_line(
-                &theme.spoiler_line_format,
-                marker,
-                title_spans,
-                theme,
-            );
+            let header =
+                spoiler_header_line(&theme.spoiler_line_format, marker, title_spans, theme);
 
             let mut content = vec![header];
             let mut metas = vec![LineMeta::normal()];
@@ -704,9 +700,8 @@ fn render_table(
     let o = outer.table_chars();
     let i = inner.table_chars();
 
-    let cell_width = |cell: &[Span]| -> usize {
-        cell.iter().map(|s| sanitize(&s.text).chars().count()).sum()
-    };
+    let cell_width =
+        |cell: &[Span]| -> usize { cell.iter().map(|s| sanitize(&s.text).chars().count()).sum() };
 
     let cols = headers
         .len()
@@ -726,16 +721,12 @@ fn render_table(
     }
 
     let make_border = |l: char, m: char, r: char, h: char| -> String {
-        let parts: Vec<String> = widths
-            .iter()
-            .map(|w| h.to_string().repeat(w + 2))
-            .collect();
+        let parts: Vec<String> = widths.iter().map(|w| h.to_string().repeat(w + 2)).collect();
         format!("{}{}{}", l, parts.join(&m.to_string()), r)
     };
 
     let row_line = |cells: &[Vec<Span>]| -> (Line<'static>, LineMeta) {
-        let mut rat: Vec<RatSpan<'static>> =
-            vec![RatSpan::raw(o.vertical.to_string())];
+        let mut rat: Vec<RatSpan<'static>> = vec![RatSpan::raw(o.vertical.to_string())];
         let mut links = Vec::new();
         let mut ranges: Vec<(usize, usize)> = Vec::new();
 
@@ -784,17 +775,32 @@ fn render_table(
         )
     };
 
-    out.push_normal(Line::from(make_border(o.top_left, o.top_mid, o.top_right, o.horizontal)));
+    out.push_normal(Line::from(make_border(
+        o.top_left,
+        o.top_mid,
+        o.top_right,
+        o.horizontal,
+    )));
     if !headers.is_empty() {
         let (line, meta) = row_line(headers);
         out.push(line, meta);
-        out.push_normal(Line::from(make_border(i.mid_left, i.cross, i.mid_right, i.horizontal)));
+        out.push_normal(Line::from(make_border(
+            i.mid_left,
+            i.cross,
+            i.mid_right,
+            i.horizontal,
+        )));
     }
     for row in rows {
         let (line, meta) = row_line(row);
         out.push(line, meta);
     }
-    out.push_normal(Line::from(make_border(o.bot_left, o.bot_mid, o.bot_right, o.horizontal)));
+    out.push_normal(Line::from(make_border(
+        o.bot_left,
+        o.bot_mid,
+        o.bot_right,
+        o.horizontal,
+    )));
 }
 
 fn required_marker(form_id: NodeId, field_index: usize, state: &RenderState) -> Span {
@@ -1137,10 +1143,8 @@ mod tests {
 
     #[tokio::test]
     async fn multiple_links_keep_separate_span_ranges() {
-        let rendered = render_doc(
-            "[a](tmutp://example.tnet/a) and [b](tmutp://example.tnet/b)",
-        )
-        .await;
+        let rendered =
+            render_doc("[a](tmutp://example.tnet/a) and [b](tmutp://example.tnet/b)").await;
         let meta = line_with(&rendered, " and ");
         assert_eq!(meta.links.len(), 2);
         assert_eq!(meta.link_spans.len(), 2);
@@ -1159,10 +1163,8 @@ mod tests {
 
     #[tokio::test]
     async fn link_inside_table_cell_is_collected() {
-        let rendered = render_doc(
-            "| [a](tmutp://example.tnet/a) | b |\n|---|---|\n| c | d |",
-        )
-        .await;
+        let rendered =
+            render_doc("| [a](tmutp://example.tnet/a) | b |\n|---|---|\n| c | d |").await;
         let idx = rendered
             .meta
             .iter()
@@ -1250,5 +1252,4 @@ mod tests {
             .unwrap();
         assert_eq!(span.style.fg, Some(Color::Green));
     }
-
 }

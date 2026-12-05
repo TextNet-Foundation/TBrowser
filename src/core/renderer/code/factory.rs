@@ -1,6 +1,6 @@
 use crate::core::renderer::code::base::CodeRenderer;
 use crate::core::renderer::code::fallback::FallbackCodeRenderer;
-use crate::core::renderer::code::syntect_renderer::{find_syntax, SyntectCodeRenderer};
+use crate::core::renderer::code::syntect_renderer::{SyntectCodeRenderer, find_syntax};
 use crate::core::renderer::code::theme::CodeTheme;
 use crate::core::settings::Settings;
 

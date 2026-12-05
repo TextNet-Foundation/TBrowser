@@ -6,12 +6,10 @@ use ratatui::{
     style::Style,
 };
 
-use crate::core::settings::{
-    ItemDef, NodeDef, ParamDef, ParamKind, Settings, Value, CATEGORIES,
-};
-use crate::ui::{inner_area as base_inner, render_border};
-use crate::ui::settings::SettingsStyle;
+use crate::core::settings::{CATEGORIES, ItemDef, NodeDef, ParamDef, ParamKind, Settings, Value};
 use crate::ui::GlobalTheme;
+use crate::ui::settings::SettingsStyle;
+use crate::ui::{inner_area as base_inner, render_border};
 
 const RESET_KEY_PREFIX: &str = "__reset__";
 
@@ -567,12 +565,8 @@ impl SettingsView {
             .iter()
             .position(|n| n.key == self.active_key)
             .unwrap_or(0);
-        self.scroll_categories = clamp_scroll(
-            self.scroll_categories,
-            idx,
-            cat_inner.height,
-            flat.len(),
-        );
+        self.scroll_categories =
+            clamp_scroll(self.scroll_categories, idx, cat_inner.height, flat.len());
 
         let params = self.visible_params();
         self.scroll_params = clamp_scroll(
@@ -628,11 +622,7 @@ impl SettingsView {
             };
 
             let marker = if item.has_group_children {
-                if item.expanded {
-                    "▼ "
-                } else {
-                    "▶ "
-                }
+                if item.expanded { "▼ " } else { "▶ " }
             } else {
                 "  "
             };
@@ -763,10 +753,7 @@ impl SettingsView {
         let is_reset = full_key.starts_with(RESET_KEY_PREFIX);
 
         let items: Vec<(String, bool)> = if is_reset {
-            vec![
-                ("On".to_string(), false),
-                ("Off".to_string(), true),
-            ]
+            vec![("On".to_string(), false), ("Off".to_string(), true)]
         } else {
             match param.kind {
                 ParamKind::Bool => {

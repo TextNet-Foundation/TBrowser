@@ -1,7 +1,7 @@
 use ratatui::style::Color;
 
-use crate::core::settings::colors::{color_from_index, COLOR_NAMES};
-use crate::core::settings::{always_active, DefaultValue, ParamDef, ParamKind};
+use crate::core::settings::colors::{COLOR_NAMES, color_from_index};
+use crate::core::settings::{DefaultValue, ParamDef, ParamKind, always_active};
 use crate::core::settings::{ItemDef, NodeDef, Settings, Value};
 
 pub const CODE_NODE_KEY: &str = "render_themes.code";

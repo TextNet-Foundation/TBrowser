@@ -1,0 +1,11 @@
+!!! {type="error"}
+**{{code}} — {{title}}**
+
+{{#if has_error}}{{error}}
+
+{{/if}}{{#if has_url}}URL:
+{{url}}
+
+{{/if}}Actions:
+{{actions}}
+!!!

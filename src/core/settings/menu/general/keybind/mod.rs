@@ -1,4 +1,7 @@
-use crate::core::{ItemDef, NodeDef, ParamDef, ParamKind, settings::{DefaultValue, always_active}};
+use crate::core::{
+    ItemDef, NodeDef, ParamDef, ParamKind,
+    settings::{DefaultValue, always_active},
+};
 
 static P_KB_INFO: ParamDef = ParamDef {
     key: "info",

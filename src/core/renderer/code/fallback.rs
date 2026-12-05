@@ -15,10 +15,7 @@ impl CodeRenderer for FallbackCodeRenderer {
             language.to_string()
         };
 
-        let rendered: Vec<Line<'static>> = lines
-            .iter()
-            .map(|l| Line::from(l.clone()))
-            .collect();
+        let rendered: Vec<Line<'static>> = lines.iter().map(|l| Line::from(l.clone())).collect();
 
         CodeRenderResult {
             text: Text::from(rendered),

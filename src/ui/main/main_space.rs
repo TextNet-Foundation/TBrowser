@@ -38,18 +38,34 @@ impl MainSpace {
         let bottom = area.bottom() - 1;
 
         for x in (area.x + 1)..right {
-            buf[(x, area.y)].set_char(set.horizontal).set_style(border_style);
-            buf[(x, bottom)].set_char(set.horizontal).set_style(border_style);
+            buf[(x, area.y)]
+                .set_char(set.horizontal)
+                .set_style(border_style);
+            buf[(x, bottom)]
+                .set_char(set.horizontal)
+                .set_style(border_style);
         }
         for y in (area.y + 1)..bottom {
-            buf[(area.x, y)].set_char(set.vertical).set_style(border_style);
-            buf[(right, y)].set_char(set.vertical).set_style(border_style);
+            buf[(area.x, y)]
+                .set_char(set.vertical)
+                .set_style(border_style);
+            buf[(right, y)]
+                .set_char(set.vertical)
+                .set_style(border_style);
         }
 
-        buf[(area.x, area.y)].set_char(set.top_left).set_style(border_style);
-        buf[(right, area.y)].set_char(set.top_right).set_style(border_style);
-        buf[(area.x, bottom)].set_char(set.bottom_left).set_style(border_style);
-        buf[(right, bottom)].set_char(set.bottom_right).set_style(border_style);
+        buf[(area.x, area.y)]
+            .set_char(set.top_left)
+            .set_style(border_style);
+        buf[(right, area.y)]
+            .set_char(set.top_right)
+            .set_style(border_style);
+        buf[(area.x, bottom)]
+            .set_char(set.bottom_left)
+            .set_style(border_style);
+        buf[(right, bottom)]
+            .set_char(set.bottom_right)
+            .set_style(border_style);
     }
 }
 

@@ -1,6 +1,6 @@
 use crate::core::renderer::code::theme::NODE_CODE;
 use crate::core::renderer::tmkup_theme::NODE_TMKUP_THEME;
-use crate::core::settings::def::{always_active, ItemDef, NodeDef};
+use crate::core::settings::def::{ItemDef, NodeDef, always_active};
 
 const RENDER_THEMES_CHILDREN: &[ItemDef] = &[
     ItemDef::Group(&NODE_TMKUP_THEME),

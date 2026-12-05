@@ -1,33 +1,14 @@
 use std::collections::HashMap;
 
-use anyhow::{bail, Context, Result};
+use anyhow::Result;
 
 use super::base::ProtocolVersion;
 use super::transport::response_header_end;
+use crate::core::client_error::{self as ce, ErrorId};
 
 pub const ACCEPT_COMPRESSION: &str = "zstd";
 
-pub fn status_name(code: u16) -> &'static str {
-    match code {
-        20 => "OK",
-        21 => "MOVED",
-        22 => "OK EMPTY",
-        23 => "MULTIPLE CHOICES",
-        30 => "BAD REQUEST",
-        31 => "NOT FOUND",
-        32 => "FORBIDDEN",
-        40 => "SERVER ERROR",
-        41 => "NOT IMPLEMENTED",
-        42 => "SERVICE UNAVAILABLE",
-        50 => "METHOD NOT ALLOWED",
-        51 => "VERSION NOT SUPPORTED",
-        52 => "INVALID RANGE",
-        53 => "RANGE NOT SATISFIABLE",
-        54 => "UNSUPPORTED RANGE",
-        55 => "REQUIRE SECURE",
-        _ => "UNKNOWN",
-    }
-}
+pub use crate::core::tnet_status::status_name;
 
 pub struct WireResponse {
     pub status_line: String,
@@ -65,9 +46,9 @@ pub fn build_request(
     bytes
 }
 
-pub fn parse_response(raw: &[u8]) -> Result<WireResponse> {
+pub fn parse_response(raw: &[u8], malformed: ErrorId) -> Result<WireResponse> {
     let header_end = response_header_end(raw)
-        .ok_or_else(|| anyhow::anyhow!("Server returned an incomplete response"))?;
+        .ok_or_else(|| ce::cerr(malformed, "Server returned an incomplete response"))?;
 
     let header_text = String::from_utf8_lossy(&raw[..header_end]).into_owned();
     let body = raw[header_end..].to_vec();
@@ -77,15 +58,20 @@ pub fn parse_response(raw: &[u8]) -> Result<WireResponse> {
     let status_line = lines
         .next()
         .map(|line| line.trim_end_matches('\r').to_string())
-        .ok_or_else(|| anyhow::anyhow!("Server returned an empty status line"))?;
+        .ok_or_else(|| ce::cerr(malformed, "Server returned an empty status line"))?;
 
     let parts: Vec<&str> = status_line.split_whitespace().collect();
 
     if parts.len() < 2 {
-        bail!("Malformed status line: {status_line}");
+        return Err(ce::cerr(
+            malformed,
+            format!("Malformed status line: {status_line}"),
+        ));
     }
 
-    let code: u16 = parts[1].parse().context("Invalid status code")?;
+    let code: u16 = parts[1]
+        .parse()
+        .map_err(|_| ce::cerr(malformed, "Invalid status code"))?;
 
     let name = if parts.len() > 2 {
         parts[2..].join(" ")
@@ -103,10 +89,7 @@ pub fn parse_response(raw: &[u8]) -> Result<WireResponse> {
         }
 
         if let Some((key, value)) = line.split_once(':') {
-            headers.insert(
-                key.trim().to_ascii_lowercase(),
-                value.trim().to_string(),
-            );
+            headers.insert(key.trim().to_ascii_lowercase(), value.trim().to_string());
         }
     }
 
@@ -119,7 +102,11 @@ pub fn parse_response(raw: &[u8]) -> Result<WireResponse> {
     })
 }
 
-pub fn decode_body(headers: &HashMap<String, String>, body: &[u8]) -> Result<Vec<u8>> {
+pub fn decode_body(
+    headers: &HashMap<String, String>,
+    body: &[u8],
+    malformed: ErrorId,
+) -> Result<Vec<u8>> {
     let Some(encoding) = headers.get("content-encoding") else {
         return Ok(body.to_vec());
     };
@@ -127,10 +114,17 @@ pub fn decode_body(headers: &HashMap<String, String>, body: &[u8]) -> Result<Vec
     match encoding.trim().to_ascii_lowercase().as_str() {
         "" | "identity" => Ok(body.to_vec()),
 
-        "zstd" => zstd::stream::decode_all(body)
-            .context("Cannot decompress zstd response body"),
+        "zstd" => zstd::stream::decode_all(body).map_err(|error| {
+            ce::cerr(
+                malformed,
+                format!("Cannot decompress zstd response body: {error}"),
+            )
+        }),
 
-        other => bail!("Unsupported response encoding: {other}"),
+        other => Err(ce::cerr(
+            malformed,
+            format!("Unsupported response encoding: {other}"),
+        )),
     }
 }
 

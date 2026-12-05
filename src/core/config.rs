@@ -61,16 +61,13 @@ impl Config {
         if let Some(Value::Bool(b)) = settings.get("network.allow_protocols_v1") {
             cfg.allow_protocols_v1 = *b;
         }
-        if let Some(Value::Bool(b)) =
-            settings.get("network.connection.allow_unencrypted_tcp")
-        {
+        if let Some(Value::Bool(b)) = settings.get("network.connection.allow_unencrypted_tcp") {
             cfg.allow_unencrypted_tcp = *b;
         }
         if let Some(Value::Bool(b)) = settings.get("network.connection.ssh_to_tls") {
             cfg.ssh_to_tls = *b;
         }
-        if let Some(Value::Bool(b)) =
-            settings.get("network.connection.try_encryption_against_utnp")
+        if let Some(Value::Bool(b)) = settings.get("network.connection.try_encryption_against_utnp")
         {
             cfg.try_encryption_against_utnp = *b;
         }
@@ -142,8 +139,11 @@ impl Config {
             max_redirects: 10,
             timeout_secs: self.timeout,
             allow_v1: self.allow_protocols_v1,
+            force_v1: false,
             allow_unencrypted_tcp: self.allow_unencrypted_tcp,
+            ssh_to_tls: self.ssh_to_tls,
             try_encryption_against_utnp: self.try_encryption_against_utnp,
+            force_transport: None,
             ssh_key_store: self.resolved_ssh_key_store(),
         }
     }
@@ -159,7 +159,7 @@ impl Config {
     }
 }
 
-fn expand_path(raw: &str) -> PathBuf {
+pub(crate) fn expand_path(raw: &str) -> PathBuf {
     if let Some(rest) = raw.strip_prefix("~/") {
         if let Some(home) = dirs::home_dir() {
             return home.join(rest);

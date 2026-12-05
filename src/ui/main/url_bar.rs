@@ -234,8 +234,7 @@ impl UrlBar {
         self.last_area.set(Some(area));
 
         let editing = self.editing;
-        let loading_here =
-            !editing && self.stage.is_loading() && self.loading_tab == active_tab;
+        let loading_here = !editing && self.stage.is_loading() && self.loading_tab == active_tab;
 
         if loading_here {
             self.render_split(area, buf, theme);
@@ -272,10 +271,7 @@ impl UrlBar {
         let avail = (area.width as usize).saturating_sub(prefix_len);
 
         let visible: String = if focused {
-            url.chars()
-                .skip(self.edit_offset)
-                .take(avail)
-                .collect()
+            url.chars().skip(self.edit_offset).take(avail).collect()
         } else {
             truncate_end(url, avail)
         };
@@ -311,12 +307,8 @@ impl UrlBar {
         let filled = (self.stage.progress() * right_width as f64).round() as u16;
         let empty = right_width.saturating_sub(filled);
 
-        let filled_style = Style::default()
-            .fg(theme.url_bar_color)
-            .bg(theme.modal_bg);
-        let empty_style = Style::default()
-            .fg(Color::DarkGray)
-            .bg(theme.modal_bg);
+        let filled_style = Style::default().fg(theme.url_bar_color).bg(theme.modal_bg);
+        let empty_style = Style::default().fg(Color::DarkGray).bg(theme.modal_bg);
 
         let right_x = area.x + right_x_off;
 

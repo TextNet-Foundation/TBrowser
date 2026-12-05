@@ -1,11 +1,7 @@
-use ratatui::{
-    buffer::Buffer,
-    layout::Rect,
-    style::Style,
-};
+use ratatui::{buffer::Buffer, layout::Rect, style::Style};
 
-use crate::ui::style::BorderSet;
 use crate::ui::GlobalTheme;
+use crate::ui::style::BorderSet;
 
 pub struct Scrollbar {
     pub total: u16,
@@ -51,9 +47,7 @@ impl Scrollbar {
         let track_ch = BorderSet::SINGLE.vertical; // │
         let thumb_ch = BorderSet::THICK.vertical; // ┃
 
-        let track_style = Style::default()
-            .fg(theme.modal_fg)
-            .bg(theme.modal_bg);
+        let track_style = Style::default().fg(theme.modal_fg).bg(theme.modal_bg);
         let thumb_style = Style::default()
             .fg(theme.scrollbar_color)
             .bg(theme.modal_bg);

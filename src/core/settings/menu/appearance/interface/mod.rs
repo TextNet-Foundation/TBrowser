@@ -1,8 +1,9 @@
-use crate::core::settings::{DefaultValue, def::{
-    ItemDef, NodeDef, ParamDef, ParamKind, always_active,
-}};
+use crate::core::settings::{
+    DefaultValue,
+    def::{ItemDef, NodeDef, ParamDef, ParamKind, always_active},
+};
 
-pub static COLOR_TYPES: &'static[&'static str] = &["White", "Accent", "Custom"];
+pub static COLOR_TYPES: &'static [&'static str] = &["White", "Accent", "Custom"];
 
 static P_BORDERS_FG: ParamDef = ParamDef {
     key: "borders_color_type",
@@ -10,7 +11,7 @@ static P_BORDERS_FG: ParamDef = ParamDef {
     description: "Color type for borders",
     kind: ParamKind::Enum(&COLOR_TYPES),
     active: always_active,
-    default: DefaultValue::EnumIndex(0)
+    default: DefaultValue::EnumIndex(0),
 };
 
 static P_SELECTED_BTN_BG: ParamDef = ParamDef {
@@ -19,7 +20,7 @@ static P_SELECTED_BTN_BG: ParamDef = ParamDef {
     description: "Color type for the background color of the selected buttons",
     kind: ParamKind::Enum(&COLOR_TYPES),
     active: always_active,
-    default: DefaultValue::EnumIndex(0)
+    default: DefaultValue::EnumIndex(0),
 };
 
 static P_HEADER_BG: ParamDef = ParamDef {
@@ -28,7 +29,7 @@ static P_HEADER_BG: ParamDef = ParamDef {
     description: "Color type for the background color of the header",
     kind: ParamKind::Enum(&COLOR_TYPES),
     active: always_active,
-    default: DefaultValue::EnumIndex(0)
+    default: DefaultValue::EnumIndex(0),
 };
 
 static P_URL_BAR_FG: ParamDef = ParamDef {
@@ -37,7 +38,7 @@ static P_URL_BAR_FG: ParamDef = ParamDef {
     description: "Color type for the loading progress bar",
     kind: ParamKind::Enum(&COLOR_TYPES),
     active: always_active,
-    default: DefaultValue::EnumIndex(3)
+    default: DefaultValue::EnumIndex(3),
 };
 
 static P_SCROLLBAR_FG: ParamDef = ParamDef {
@@ -55,7 +56,7 @@ static P_SELECTION_BG: ParamDef = ParamDef {
     description: "Color type for the background color of the selection",
     kind: ParamKind::Enum(&COLOR_TYPES),
     active: always_active,
-    default: DefaultValue::EnumIndex(0)
+    default: DefaultValue::EnumIndex(0),
 };
 
 static P_KEYBIND_HINT_BG_TYPE: ParamDef = ParamDef {

@@ -483,7 +483,12 @@ fn has_quote_attrs(line: &str) -> bool {
     attrs.contains_key("cite") || attrs.contains_key("date")
 }
 
-fn parse_code_block(lines: &[String], start: usize, doc: &mut Document, parent: indextree::NodeId) -> usize {
+fn parse_code_block(
+    lines: &[String],
+    start: usize,
+    doc: &mut Document,
+    parent: indextree::NodeId,
+) -> usize {
     let header = lines[start].trim().trim_start_matches('`').trim();
     let language = if header.is_empty() {
         None
@@ -502,10 +507,13 @@ fn parse_code_block(lines: &[String], start: usize, doc: &mut Document, parent: 
         i += 1;
     }
 
-    doc.add_child(parent, NodeData::CodeBlock {
-        language,
-        text: content.join("\n"),
-    });
+    doc.add_child(
+        parent,
+        NodeData::CodeBlock {
+            language,
+            text: content.join("\n"),
+        },
+    );
 
     i
 }
@@ -553,10 +561,7 @@ fn parse_table_block(
         })
         .collect();
 
-    let headers: Vec<Vec<Span>> = header_cells
-        .iter()
-        .map(|c| parse_inline(c, vars))
-        .collect();
+    let headers: Vec<Vec<Span>> = header_cells.iter().map(|c| parse_inline(c, vars)).collect();
 
     let mut rows = Vec::new();
     for line in &table_lines[2..] {
@@ -565,16 +570,24 @@ fn parse_table_block(
         rows.push(row);
     }
 
-    doc.add_child(parent, NodeData::Table {
-        headers,
-        rows,
-        alignments,
-    });
+    doc.add_child(
+        parent,
+        NodeData::Table {
+            headers,
+            rows,
+            alignments,
+        },
+    );
 
     i
 }
 
-fn parse_gopher_block(lines: &[String], start: usize, doc: &mut Document, parent: indextree::NodeId) -> usize {
+fn parse_gopher_block(
+    lines: &[String],
+    start: usize,
+    doc: &mut Document,
+    parent: indextree::NodeId,
+) -> usize {
     let header = lines[start].trim().to_string();
     let mut content = Vec::new();
     let mut i = start + 1;
@@ -586,10 +599,13 @@ fn parse_gopher_block(lines: &[String], start: usize, doc: &mut Document, parent
         content.push(lines[i].clone());
         i += 1;
     }
-    doc.add_child(parent, NodeData::GopherBlock {
-        header,
-        lines: content,
-    });
+    doc.add_child(
+        parent,
+        NodeData::GopherBlock {
+            header,
+            lines: content,
+        },
+    );
     // Съедаем одну пустую строку сразу после блока
     if i < lines.len() && lines[i].trim().is_empty() {
         i += 1;
@@ -609,7 +625,10 @@ fn parse_form_block(
     let attrs = parse_attrs(rest);
 
     let action = attrs.get("action").cloned().unwrap_or_default();
-    let method = attrs.get("method").cloned().unwrap_or_else(|| "post".to_string());
+    let method = attrs
+        .get("method")
+        .cloned()
+        .unwrap_or_else(|| "post".to_string());
 
     let mut items: Vec<FormItem> = Vec::new();
     let mut i = start + 1;
@@ -645,11 +664,14 @@ fn parse_form_block(
         i += 1;
     }
 
-    doc.add_child(parent, NodeData::Form {
-        action,
-        method,
-        items,
-    });
+    doc.add_child(
+        parent,
+        NodeData::Form {
+            action,
+            method,
+            items,
+        },
+    );
 
     i
 }
@@ -678,7 +700,10 @@ fn parse_normal_line(
     }
 
     if let Some(level) = heading_level(stripped) {
-        let text = stripped.trim_start_matches('#').trim_end_matches('#').trim();
+        let text = stripped
+            .trim_start_matches('#')
+            .trim_end_matches('#')
+            .trim();
         let spans = parse_inline(text, vars);
         doc.add_child(parent, NodeData::Heading { level, spans });
         return i + 1;
@@ -708,12 +733,15 @@ fn parse_normal_line(
     }
 
     if let Some((alt, src, width, height)) = try_parse_image(stripped, vars) {
-        doc.add_child(parent, NodeData::Image {
-            alt,
-            src,
-            width,
-            height,
-        });
+        doc.add_child(
+            parent,
+            NodeData::Image {
+                alt,
+                src,
+                width,
+                height,
+            },
+        );
         return i + 1;
     }
 
@@ -723,7 +751,6 @@ fn parse_normal_line(
     }
     i + 1
 }
-
 
 // ============================================================
 // Вспомогательное для строк
@@ -886,11 +913,14 @@ fn parse_list_block(
         };
 
         let spans = parse_inline(text, vars);
-        doc.add_child(parent, NodeData::ListItem {
-            indent,
-            marker,
-            spans,
-        });
+        doc.add_child(
+            parent,
+            NodeData::ListItem {
+                indent,
+                marker,
+                spans,
+            },
+        );
     }
 
     end
@@ -1362,11 +1392,7 @@ fn parse_inline(text: &str, vars: &HashMap<String, String>) -> Vec<Span> {
                 if let Some((consumed, content)) = try_parse_link(&chars[i..]) {
                     flush(&mut spans, &mut buf, &style);
                     match content {
-                        LinkContent::Link {
-                            text,
-                            url,
-                            tooltip,
-                        } => {
+                        LinkContent::Link { text, url, tooltip } => {
                             let inner = parse_inline(&text, &HashMap::new());
                             for mut s in inner {
                                 s.style.bold |= style.bold;
@@ -1595,14 +1621,7 @@ fn try_parse_link(chars: &[char]) -> Option<(usize, LinkContent)> {
     }
     i += 1;
 
-    Some((
-        i,
-        LinkContent::Link {
-            text,
-            url,
-            tooltip,
-        },
-    ))
+    Some((i, LinkContent::Link { text, url, tooltip }))
 }
 
 // ============================================================
@@ -1839,11 +1858,12 @@ mod tests {
     #[test]
     fn spoiler_without_title_has_no_spans() {
         let doc = parse_doc("???\nbody\n???");
-        let title = find_node(&doc, |n| matches!(n, NodeData::Spoiler { .. }))
-            .and_then(|id| match doc.get(id) {
+        let title = find_node(&doc, |n| matches!(n, NodeData::Spoiler { .. })).and_then(|id| {
+            match doc.get(id) {
                 Some(NodeData::Spoiler { title }) => Some(title.is_none()),
                 _ => None,
-            });
+            }
+        });
         assert_eq!(title, Some(true));
     }
 
@@ -1900,8 +1920,10 @@ mod tests {
     #[test]
     fn quote_attrs_line_is_still_consumed() {
         let doc = parse_doc("> {cite=\"Иван\"}\n> text");
-        let cite = find_node(&doc, |n| matches!(n, NodeData::BlockQuote { .. }))
-            .and_then(|id| match doc.get(id) {
+        let cite =
+            find_node(&doc, |n| matches!(n, NodeData::BlockQuote { .. })).and_then(|id| match doc
+                .get(id)
+            {
                 Some(NodeData::BlockQuote { cite, .. }) => cite.clone(),
                 _ => None,
             });
@@ -1909,5 +1931,4 @@ mod tests {
         let spans = paragraph_spans(&doc);
         assert_eq!(spans[0].text, "text");
     }
-
 }
